@@ -1,4 +1,7 @@
+using System;
+using System.IO;
 using NUnit.Framework;
+using OpenQA.Selenium;                    
 using ECommerceHubTests.Pages;
 using ECommerceHubTests.Utilities;
 using ECommerceHubTests.Data;
@@ -50,7 +53,10 @@ namespace ECommerceHubTests.Tests
                 else
                     Assert.That(loginPage.HasError(), Is.True);
 
-                driver.Navigate().Refresh();
+                // Ensure we return to the login page for the next iteration.
+                // Refresh would keep us on inventory.html after a successful login, causing
+                // the next EnterUsername call to fail because the login inputs aren't present.
+                driver.Navigate().GoToUrl("https://www.saucedemo.com/");
             }
         }
 
@@ -73,8 +79,59 @@ namespace ECommerceHubTests.Tests
         [TearDown]
         public void TearDown()
         {
-            driver.Quit();
-            db.Dispose();
+            // If the test failed, capture the page state to help debugging (screenshot + page source)
+            try
+            {
+                var result = NUnit.Framework.TestContext.CurrentContext.Result.Outcome.Status;
+                if (result == NUnit.Framework.Interfaces.TestStatus.Failed && driver != null)
+                {
+                    try
+                    {
+                        var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                        var artifactsDir = Path.Combine(TestContext.CurrentContext.WorkDirectory, "artifacts");
+                        Directory.CreateDirectory(artifactsDir);
+
+                        // Save screenshot if supported
+                        if (driver is OpenQA.Selenium.ITakesScreenshot ss)
+                        {
+                            var screenshot = ss.GetScreenshot();
+                            var screenshotPath = Path.Combine(artifactsDir, $"screenshot_{timestamp}.png");
+                            File.WriteAllBytes(screenshotPath, screenshot.AsByteArray);
+                            TestContext.WriteLine($"Saved screenshot: {screenshotPath}");
+                        }
+
+                        // Save page source
+                        try
+                        {
+                            var pageSource = driver.PageSource;
+                            var sourcePath = Path.Combine(artifactsDir, $"pagesource_{timestamp}.html");
+                            File.WriteAllText(sourcePath, pageSource);
+                            TestContext.WriteLine($"Saved page source: {sourcePath}");
+                        }
+                        catch (Exception ex)
+                        {
+                            TestContext.WriteLine($"Failed saving page source: {ex.Message}");
+                        }
+
+                        // Log current URL and title
+                        try
+                        {
+                            TestContext.WriteLine($"Current URL: {driver.Url}");
+                            TestContext.WriteLine($"Title: {driver.Title}");
+                        }
+                        catch { }
+                    }
+                    catch (Exception ex)
+                    {
+                        TestContext.WriteLine($"Error while capturing artifacts: {ex.Message}");
+                    }
+                }
+            }
+            catch { }
+
+            driver?.Quit();        // Properly disposes ChromeDriver
+            driver?.Dispose();     // Extra safety
+            db?.Dispose();
         }
     }
 }

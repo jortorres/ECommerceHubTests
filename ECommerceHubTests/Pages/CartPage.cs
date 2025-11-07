@@ -18,7 +18,7 @@ namespace ECommerceHubTests.Pages
         {
             var expected = ProductCatalog.UiToBusiness["inventory_item_name"];
             var actual = driver.FindElement(ItemName).Text;
-            Assert.AreEqual(expected, actual);
+            Assert.That(actual, Is.EqualTo(expected));
         }
 
         public bool IsOnCheckoutStepOne() => driver.Url.Contains("checkout-step-one.html");

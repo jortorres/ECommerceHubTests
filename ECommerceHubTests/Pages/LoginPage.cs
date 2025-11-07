@@ -5,10 +5,12 @@ namespace ECommerceHubTests.Pages
     public class LoginPage
     {
         private readonly IWebDriver driver;
-        private By Username => By.Id("user-name");
-        private By Password => By.Id("password");
-        private By LoginBtn => By.Id("login-button");
-        private By Error => By.CssSelector("[data-test='error']");
+
+        // HARDCODED BY.ID - NO ESCAPING POSSIBLE
+        private readonly By Username = By.Id("user-name");
+        private readonly By Password = By.Id("password");
+        private readonly By LoginBtn = By.Id("login-button");
+        private readonly By Error = By.CssSelector("[data-test='error']");
 
         public LoginPage(IWebDriver driver) => this.driver = driver;
 
